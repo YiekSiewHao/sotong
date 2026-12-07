@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sotong</title>
+<meta name="description" content="Sotong: trivia harian Malaysia. Jawapan paling rare, tangkapan paling besar.">
+<meta name="theme-color" content="#120a28">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sotong: Trivia Harian Malaysia">
+<meta property="og:description" content="7 soalan sehari. Jawapan paling rare, tangkapan paling besar. Boleh lawan?">
+<meta property="og:image" content="https://sotong-self.vercel.app/og.png">
+<meta property="og:url" content="https://sotong-self.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://sotong-self.vercel.app/og.png"><text y='.9em' font-size='90'>🦑</text></svg>">
+</head>
+<body class="game">
+<canvas id="scene" aria-hidden="true"></canvas>
+<button class="mute" id="muteBtn" type="button" aria-label="Bunyi / sound">🔊</button>
+<main id="app">
+
+  <section id="home" class="screen">
+    <img id="mascot" class="px bob" alt="">
+    <h1 class="logo">SOTONG</h1>
+    <p class="tag" id="homeTag">Trivia harian Malaysia. Jawapan biasa dapat ikan bilis.<br>Jawapan yang orang tak terfikir dapat <b>Sotong Emas</b>.</p>
+    <p class="date" id="todayLabel"></p>
+    <button class="btn primary" id="startBtn">▶ Jom Candat!</button>
+    <button class="btn ghost" id="practiceBtn" hidden>🎣 Main Latihan</button>
+    <a class="link" id="backDaily" href="index.html" hidden>← Balik ke soalan harian</a>
+    <button class="btn ghost" id="howBtn">Cara main</button>
+    <button class="btn ghost" id="archBtn">📅 Arkib</button>
+    <div class="stats" id="homeStats"></div>
+    <div class="rankbox dark" id="homeRank"></div>
+    <a class="link" href="builder.html">✎ Buat soalan sendiri</a>
+  </section>
+
+  <dialog id="howDlg">
+    <h2>Cara Main</h2>
+    <ol>
+      <li><b>7 soalan</b> sehari, <b>25 saat</b> setiap satu.</li>
+      <li>Taip jawapan (huruf English sahaja). Salah? Kotak bergegar, <b>cuba lagi</b> sampai masa habis!</li>
+      <li>Hampir betul? Kami tanya <b>"Did you mean…?"</b></li>
+      <li>Lagi sedikit orang bagi jawapan sama, lagi besar tangkapan kau!</li>
+    </ol>
+    <table class="tiers" id="tierTable"></table>
+    <form method="dialog"><button class="btn primary">Faham, jom!</button></form>
+  </dialog>
+
+  <dialog id="archDlg">
+    <h2>Arkib</h2>
+    <p class="small">Main semula soalan hari-hari lepas. Tak masuk streak.</p>
+    <div class="arch-list" id="archList"></div>
+    <form method="dialog"><button class="btn primary">Tutup</button></form>
+  </dialog>
+
+  <section id="play" class="screen">
+    <div class="card">
+      <div class="topbar"><span id="qCount"></span><span id="scoreLive"></span></div>
+      <div class="timer"><div id="timerBar"></div><span id="timerNum">25</span></div>
+      <h2 id="qText"></h2>
+      <form id="answerForm" autocomplete="off">
+        <input id="answerInput" type="text" placeholder="Type your answer…" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+        <p class="feedback" id="feedback" aria-live="polite"></p>
+        <div class="suggest" id="suggestBox" hidden>
+          <span id="suggestText"></span>
+          <span class="yn"><button type="button" id="suggestYes">Yes</button><button type="button" id="suggestNo">No</button></span>
+        </div>
+        <div class="tries" id="tries"></div>
+        <div class="row">
+          <button type="button" class="btn ghost" id="skipBtn">Pass</button>
+          <button type="submit" class="btn primary">Hantar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="swim" class="screen" aria-live="polite">
+    <div class="swimtag" id="swimTag"></div>
+    <p class="skip">Tap untuk teruskan ▶</p>
+  </section>
+
+  <section id="reveal" class="screen">
+    <div class="card">
+      <p class="small" id="rQ"></p>
+      <div class="verdict" id="rVerdict"></div>
+      <p class="gemline" id="rGem" hidden></p>
+      <ul class="answers" id="rList"></ul>
+      <p class="fact" id="rFact" hidden></p>
+      <button class="btn primary" id="nextBtn"></button>
+    </div>
+  </section>
+
+  <section id="results" class="screen">
+    <div class="card">
+      <h2 class="logo sm">SOTONG</h2>
+      <p class="date" id="resDate"></p>
+      <div class="big-score"><span id="resScore">0</span><small id="resMax">/ 700</small></div>
+      <p class="rank" id="resRank"></p>
+      <div class="grade" id="resGrade"></div>
+      <div class="dist"><canvas id="distCanvas" aria-hidden="true"></canvas><span class="dist-mark" id="distMarker">▲ KAU</span></div>
+      <p class="small dist-text" id="distText"></p>
+      <div class="grid" id="resGrid"></div>
+      <ul class="recap" id="resRecap"></ul>
+      <p class="small" id="practiceNote" hidden>Latihan je. Tak masuk streak atau statistik.</p>
+      <button class="btn primary" id="shareBtn">Share tangkapan</button>
+      <button class="btn ghost" id="practiceAgain">🎣 Latihan lagi</button>
+      <button class="btn ghost" id="archBtn2">📅 Arkib soalan lepas</button>
+      <a class="link dark" id="dailyLink" href="index.html" hidden>← Balik ke soalan harian</a>
+      <p class="small" id="shareMsg"></p>
+      <p class="small">Soalan baru dalam <b id="countdown">--:--:--</b></p>
+      <div class="rankbox" id="resRankBox"></div>
+      <div class="stats" id="resStats"></div>
+    </div>
+  </section>
+</main>
+<script src="sfx.js"></script>
+<script src="sprites.js"></script>
+<script src="scene.js"></script>
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sotong Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><text y='.9em' font-size='90'>✏️</text></svg>">
+<style>
+  #app{display:block;max-width:760px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  header h1{font-size:40px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .bar .btn{width:auto;font-size:15px;padding:10px 14px}
+  .q{margin-bottom:16px;text-align:left}
+  .q-head{display:flex;gap:8px;align-items:center}
+  .q-head input[type=checkbox]{width:22px;height:22px;accent-color:var(--pandan);flex:none}
+  .q input{font-size:16px;padding:10px;text-align:left}
+  .q .prompt{font-weight:800;font-size:18px}
+  .ans{display:grid;grid-template-columns:1.2fr 1.6fr 64px 32px;gap:6px;align-items:center;margin-top:6px}
+  .ans input{padding:8px}
+  .ans .pct{text-align:right}
+  .x{background:none;border:none;font-size:18px;cursor:pointer;color:var(--sambal)}
+  .meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+  .warn{color:var(--sambal);font-weight:800}
+  .mini{background:none;border:2px dashed var(--line);border-radius:10px;padding:8px;font:700 14px Nunito;cursor:pointer;color:var(--muted);width:100%;margin-top:8px}
+  .hdr{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase}
+  @media (max-width:560px){.ans{grid-template-columns:1fr 56px 28px}.ans .al{grid-column:1/-1;order:5}.hdr .h-al{display:none}}
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <h1 class="logo">Sotong Builder</h1>
+    <a class="link" href="index.html">← Balik ke game</a>
+  </header>
+  <p class="small" style="text-align:left">Tulis soalan sendiri. Untuk setiap jawapan: nama, nama lain (pisahkan dengan koma) dan anggaran <b>% orang yang akan jawab</b>.
+    Lagi kecil %, lagi tinggi markah. Tandakan sampai 7 soalan dan tekan <b>Main set ini</b> untuk cuba.</p>
+  <div class="bar">
+    <button class="btn primary" id="playBtn">▶ Main set ini</button>
+    <button class="btn ghost" id="addQ">+ Soalan</button>
+    <button class="btn ghost" id="exportBtn">Export JSON</button>
+    <label class="btn ghost" style="text-align:center">Import JSON<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+    <button class="btn ghost" id="copyJs">Copy questions.js</button>
+    <button class="btn ghost" id="resetBtn">Reset ke default</button>
+  </div>
+  <p class="small" id="msg" style="text-align:left"></p>
+  <div id="list"></div>
+</main>
+<script src="questions.js"></script>
+<script>
+(() => {
+  const KEY = "sotong:builder3", $ = id => document.getElementById(id);
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  const fromPool = pool => pool.map(q => ({ c: q.c || "", q: q.q, f: q.f || "", strip: (q.strip || []).join(", "), on: false,
+    a: q.a.map(s => { const [n, p] = s.split(/:(?=[\d.]+$)/); const l = n.split("|"); return { name: l[0], al: l.slice(1).join(", "), pct: +p }; }) }));
+  const toPool = qs => qs.filter(q => q.q.trim()).map(q => {
+    const o = { q: q.q.trim(), a: q.a.filter(a => a.name.trim()).map(a =>
+      [a.name.trim(), ...a.al.split(",").map(s => s.trim()).filter(Boolean)].map(s => s.replace(/[|:]/g, " ")).join("|") + ":" + (+a.pct || 0)) };
+    const strip = q.strip.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+    if (strip.length) o.strip = strip; if ((q.f || "").trim()) o.f = q.f.trim(); if (q.c) o.c = q.c; return o; });
+
+  let state = load() || fromPool(SOTONG_QUESTIONS);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const msg = t => { $("msg").textContent = t; };
+
+  function render() {
+    $("list").innerHTML = state.map((q, i) => {
+      const sum = q.a.reduce((s, a) => s + (+a.pct || 0), 0);
+      return `<div class="card q" data-i="${i}">
+        <div class="q-head"><input type="checkbox" data-f="on" ${q.on ? "checked" : ""} title="Masukkan dalam set main">
+          <input class="prompt" data-f="q" value="${esc(q.q)}" placeholder="Contoh: Name a Malaysian state">
+          <button class="x" data-del-q title="Buang soalan">🗑</button></div>
+        <input data-f="f" value="${esc(q.f)}" placeholder="Tahukah anda? (fakta menarik, pilihan)">
+        <input data-f="strip" value="${esc(q.strip)}" placeholder="Perkataan awalan diabaikan (cth: pulau, sungai)">
+        <div class="ans hdr"><span>Jawapan</span><span class="h-al">Nama lain</span><span class="pct">%</span><span></span></div>
+        ${q.a.map((a, j) => `<div class="ans" data-j="${j}">
+          <input data-a="name" value="${esc(a.name)}" placeholder="Nasi Lemak">
+          <input class="al" data-a="al" value="${esc(a.al)}" placeholder="nama lain, ejaan lain">
+          <input class="pct" data-a="pct" type="number" min="0" max="100" step="0.5" value="${esc(a.pct)}">
+          <button class="x" data-del-a title="Buang">✕</button></div>`).join("")}
+        <button class="mini" data-add-a>+ Jawapan</button>
+        <div class="meta"><span>${q.a.length} jawapan</span>
+          <span class="${sum > 100.5 ? "warn" : ""}">Jumlah ${Math.round(sum * 10) / 10}%${sum > 100.5 ? " — lebih 100%!" : ""}</span></div>
+      </div>`; }).join("");
+    $("playBtn").textContent = `▶ Main set ini (${state.filter(q => q.on).length}/7)`;
+  }
+
+  $("list").addEventListener("input", e => {
+    const card = e.target.closest(".q"); if (!card) return; const q = state[card.dataset.i];
+    if (e.target.dataset.f === "on") { if (e.target.checked && state.filter(x => x.on).length >= 7) { e.target.checked = false; return msg("Maksimum 7 soalan dalam satu set."); }
+      q.on = e.target.checked; save(); return render(); }
+    if (e.target.dataset.f) q[e.target.dataset.f] = e.target.value;
+    const row = e.target.closest(".ans[data-j]"); if (row && e.target.dataset.a) q.a[row.dataset.j][e.target.dataset.a] = e.target.value;
+    save();
+    if (e.target.dataset.a === "pct") { const m = card.querySelector(".meta span:last-child"), s = q.a.reduce((t, a) => t + (+a.pct || 0), 0);
+      m.className = s > 100.5 ? "warn" : ""; m.textContent = `Jumlah ${Math.round(s * 10) / 10}%${s > 100.5 ? " — lebih 100%!" : ""}`; }
+  });
+  $("list").addEventListener("click", e => {
+    const card = e.target.closest(".q"); if (!card) return; const i = +card.dataset.i;
+    if (e.target.matches("[data-del-q]")) { if (confirm("Buang soalan ini?")) state.splice(i, 1); }
+    else if (e.target.matches("[data-add-a]")) state[i].a.push({ name: "", al: "", pct: 1 });
+    else if (e.target.matches("[data-del-a]")) state[i].a.splice(+e.target.closest(".ans").dataset.j, 1);
+    else return;
+    save(); render();
+  });
+
+  $("addQ").onclick = () => { state.unshift({ q: "", f: "", strip: "", on: false, a: [{ name: "", al: "", pct: 10 }] }); save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  $("resetBtn").onclick = () => { if (confirm("Padam semua perubahan dan guna soalan default?")) { state = fromPool(SOTONG_QUESTIONS); save(); render(); msg("Dah reset."); } };
+  $("exportBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(toPool(state), null, 2)], { type: "application/json" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "sotong-questions.json" }); a.click(); URL.revokeObjectURL(a.href);
+  };
+  $("importFile").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const data = JSON.parse(await f.text());
+      if (!Array.isArray(data) || !data.every(q => typeof q.q === "string" && Array.isArray(q.a))) throw 0;
+      state = fromPool(data); save(); render(); msg(`Import ${data.length} soalan.`);
+    } catch { msg("Fail tak sah. Perlu senarai soalan format Sotong ({ q, a: [\"Nama|alias:pct\"] })."); }
+    e.target.value = "";
+  };
+  $("copyJs").onclick = async () => {
+    const js = "window.SOTONG_QUESTIONS = " + JSON.stringify(toPool(state), null, 2) + ";\n";
+    try { await navigator.clipboard.writeText(js); msg("Dah copy. Tampal ganti isi questions.js untuk jadikan soalan harian."); } catch { msg("Tak dapat copy. Guna Export JSON."); }
+  };
+  $("playBtn").onclick = () => {
+    const set = toPool(state.filter(q => q.on)).filter(q => q.a.length);
+    if (!set.length) return msg("Tandakan sekurang-kurangnya satu soalan (yang ada jawapan) dulu.");
+    try { localStorage.setItem("sotong:customSet", JSON.stringify(set)); } catch { return msg("Browser tak benarkan simpan data."); }
+    location.href = "index.html?custom=1";
+  };
+  render();
+})();
+</script>
+</body>
+</html>
